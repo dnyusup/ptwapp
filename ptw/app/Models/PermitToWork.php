@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
+use Carbon\CarbonPeriod;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
@@ -229,6 +232,49 @@ class PermitToWork extends Model
        // }
 
         return true;
+    }
+
+    /**
+     * Calculate elapsed weekday count and inspection target for this permit.
+     *
+     * @return array{days: ?int, target: ?int, not_started: bool}
+     */
+    public function inspectionMetrics(?CarbonInterface $today = null): array
+    {
+        if (!$this->start_date) {
+            return [
+                'days' => null,
+                'target' => null,
+                'not_started' => false,
+            ];
+        }
+
+        $referenceDate = ($today ? Carbon::instance($today) : Carbon::today())->copy()->startOfDay();
+        $startDate = $this->start_date->copy()->startOfDay();
+        $notStarted = $referenceDate->lt($startDate);
+
+        if ($notStarted) {
+            $days = 0;
+        } else {
+            $days = collect(CarbonPeriod::create($startDate, $referenceDate))
+                ->filter(fn (CarbonInterface $date) => $date->isWeekday())
+                ->count();
+
+            if ($this->end_date) {
+                $maxDays = collect(CarbonPeriod::create($startDate, $this->end_date->copy()->startOfDay()))
+                    ->filter(fn (CarbonInterface $date) => $date->isWeekday())
+                    ->count();
+                if ($days > $maxDays) {
+                    $days = $maxDays;
+                }
+            }
+        }
+
+        return [
+            'days' => $days,
+            'target' => $days > 0 ? $days * 2 : 0,
+            'not_started' => $notStarted,
+        ];
     }
 
     /**

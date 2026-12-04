@@ -1478,16 +1478,25 @@ class PermitToWorkController extends Controller
 
         $rowNum = 2;
         foreach ($permits as $permit) {
-            $days   = $permit->start_date ? (int) $permit->start_date->diffInDays($today) : null;
-            $target = $days !== null ? $days * 2 : null;
-            $count  = $permit->inspections_count ?? 0;
-            $pct    = ($target > 0) ? round($count / $target * 100) : null;
+            $metrics    = $permit->inspectionMetrics($today);
+            $days       = $metrics['days'];
+            $target     = $metrics['target'];
+            $notStarted = $metrics['not_started'];
+            $count      = $permit->inspections_count ?? 0;
+            $pct        = ($target !== null && $target > 0) ? round($count / $target * 100) : null;
             $confirmationProgress = $permit->methodStatement
                 ? $permit->methodStatement->responsiblePersonConfirmationCounts()
                 : null;
             $confirmationPercentage = $confirmationProgress && $confirmationProgress['total'] > 0
                 ? (int) round($confirmationProgress['confirmed'] / $confirmationProgress['total'] * 100)
                 : null;
+
+            $daysCell = $days === null
+                ? ['String', '-']
+                : ($notStarted ? ['String', 'Not Started'] : ['Number', $days]);
+            $targetCell = $days === null
+                ? ['String', '-']
+                : ($days <= 0 ? ['String', 'Not Started'] : ['Number', $target]);
 
             $rowStyle = ($rowNum % 2 === 0) ? ' ss:StyleID="even"' : '';
             $pctStyle = '';
@@ -1504,8 +1513,8 @@ class PermitToWorkController extends Controller
                 ['String', $permit->locationOwner->name ?? '-'],
                 ['String', $permit->start_date ? $permit->start_date->format('d/m/Y') : '-'],
                 ['String', $permit->end_date   ? $permit->end_date->format('d/m/Y')   : '-'],
-                ['Number', $days   ?? '-'],
-                ['Number', $target ?? '-'],
+                $daysCell,
+                $targetCell,
                 ['Number', $count],
                 ['String', $pct !== null ? $pct . '%' : '-', $pctStyle],
                 ['Number', $permit->inspections_today_count ?? 0],

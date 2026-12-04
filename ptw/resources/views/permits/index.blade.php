@@ -158,7 +158,14 @@
                             </tr>
                         </thead>
                         <tbody>
+                            @php $today = \Carbon\Carbon::today(); @endphp
                             @foreach($permits as $permit)
+                            @php
+                                $metrics = $permit->inspectionMetrics($today);
+                                $days = $metrics['days'];
+                                $target = $metrics['target'];
+                                $notStarted = $metrics['not_started'];
+                            @endphp
                             <tr>
                                 <td>
                                     <span class="fw-semibold text-primary">{{ $permit->permit_number }}</span>
@@ -172,61 +179,40 @@
                                 <td>{{ $permit->start_date ? $permit->start_date->format('d M Y') : 'Not set' }}</td>
                                 <td>{{ $permit->end_date ? $permit->end_date->format('d M Y') : 'Not set' }}</td>
                                 <td class="text-center">
-                                    @if($permit->start_date)
-                                        @php
-                                            $today = \Carbon\Carbon::today();
-                                            $startDate = $permit->start_date->copy()->startOfDay();
-                                            $notStarted = $today->lt($startDate);
-                                            if ($notStarted) {
-                                                $days = 0;
-                                            } else {
-                                                $days = collect(\Carbon\CarbonPeriod::create($startDate, $today))
-                                                    ->filter(fn($d) => $d->isWeekday())->count();
-                                                if ($permit->end_date) {
-                                                    $maxDays = collect(\Carbon\CarbonPeriod::create($startDate, $permit->end_date->copy()->startOfDay()))
-                                                        ->filter(fn($d) => $d->isWeekday())->count();
-                                                    if ($days > $maxDays) $days = $maxDays;
-                                                }
-                                            }
-                                        @endphp
-                                        @if($notStarted)
-                                            <span class="text-muted fst-italic">Not Started</span>
-                                        @else
-                                            {{ $days }}
-                                        @endif
-                                    @else
+                                    @if($days === null)
                                         <span class="text-muted">-</span>
+                                    @elseif($notStarted)
+                                        <span class="text-muted fst-italic">Not Started</span>
+                                    @else
+                                        {{ $days }}
                                     @endif
                                 </td>
                                 <td class="text-center">
-                                    @if($permit->start_date)
-                                        @php $target = isset($days) && $days > 0 ? $days * 2 : 0; @endphp
-                                        @if($days <= 0)
-                                            <span class="text-muted fst-italic">Not Started</span>
-                                        @else
-                                            {{ $target }}
-                                        @endif
-                                    @else
+                                    @if($days === null)
                                         <span class="text-muted">-</span>
+                                    @elseif($days <= 0)
+                                        <span class="text-muted fst-italic">Not Started</span>
+                                    @else
+                                        {{ $target }}
                                     @endif
                                 </td>
                                 <td class="text-center">
                                     @php
                                         $count = $permit->inspections_count;
-                                        $notStarted = isset($days) && $days <= 0;
-                                        $pct = (!$notStarted && isset($target) && $target > 0) ? round($count / $target * 100) : 0;
+                                        $hasTarget = $target !== null && $target > 0;
+                                        $pct = $hasTarget ? round($count / $target * 100) : 0;
                                         $pctColor = $pct >= 100 ? 'success' : ($pct >= 50 ? 'warning' : 'danger');
                                     @endphp
                                     @if($count > 0)
                                         <a href="{{ route('inspections.index', $permit->permit_number) }}" class="text-decoration-none">
                                             {{ $count }}
                                         </a>
-                                        @if(!$notStarted && isset($target) && $target > 0)
+                                        @if($hasTarget)
                                             <br><small class="text-{{ $pctColor }}">{{ $pct }}%</small>
                                         @endif
                                     @else
                                         0
-                                        @if(!$notStarted && isset($target) && $target > 0)
+                                        @if($hasTarget)
                                             <br><small class="text-danger">0%</small>
                                         @endif
                                     @endif
