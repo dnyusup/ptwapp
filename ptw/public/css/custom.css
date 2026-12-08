@@ -176,6 +176,11 @@ body {
 }
 
 
+.summary-card.teal {
+    background: linear-gradient(135deg, #00ACC1 0%, #00838F 100%);
+    color: white;
+}
+
 .summary-card .card-body {
     padding: 24px 20px;
     position: relative;

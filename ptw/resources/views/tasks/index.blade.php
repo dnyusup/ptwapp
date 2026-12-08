@@ -46,6 +46,7 @@
         $rejectedHras = $tasks->where('type', 'hra')->where('subtype', 'rejected')->count();
         $expiredPermits = $tasks->where('subtype', 'expired')->count();
         $pendingExtensions = $tasks->where('subtype', 'pending_extension')->count();
+        $methodStatementConfirmations = $tasks->where('subtype', 'method_statement_confirmation')->count();
     @endphp
 
     <div class="row mb-3">
@@ -164,6 +165,21 @@
                     </div>
                     <div class="summary-icon">
                         <i class="fas fa-hourglass-half"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+        @endif
+        @if($methodStatementConfirmations > 0)
+        <div class="col-xl-2 col-md-4 col-6 mb-3">
+            <div class="card summary-card teal filter-card" data-filter="method_statement_confirmation" style="cursor: pointer;">
+                <div class="card-body">
+                    <div class="summary-content">
+                        <div class="summary-number">{{ $methodStatementConfirmations }}</div>
+                        <div class="summary-label">Method Statement Confirmation</div>
+                    </div>
+                    <div class="summary-icon">
+                        <i class="fas fa-signature"></i>
                     </div>
                 </div>
             </div>
